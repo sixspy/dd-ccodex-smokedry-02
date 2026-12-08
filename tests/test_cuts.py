@@ -27,6 +27,7 @@ def _snapshot():
 
         return {
             "runs": count("SELECT COUNT(*) FROM kiln_runs"),
+            "clock": count("SELECT COUNT(*) FROM kiln_runs WHERE dry_clock_started_at IS NOT NULL"),
             "hangs": count("SELECT COUNT(*) FROM rod_hangs"),
             "points": count("SELECT COUNT(*) FROM curve_points"),
             "draws": count("SELECT COUNT(*) FROM flavor_draws"),
@@ -58,11 +59,11 @@ def test_registry_and_paths(authed):
 
 
 def test_cuts_stay_pending(authed):
+    """切口 2 已接主链路，单独在 sm_f02_*.py 里测；其余十四处仍是待写空桩。"""
     client, headers = authed
     before = _snapshot()
     calls = [
         ("/api/smoke/gates/door-latch/official-point", {"run_code": "R-2398", "density": 12, "humidity": 70}),
-        ("/api/smoke/gates/probe-drift/start-dry-clock", {"run_code": "R-2402"}),
         ("/api/smoke/gates/rod-load/raise-rack", {"run_code": "R-2401", "rod_no": "R3C2"}),
         ("/api/smoke/gates/vent/flavor-pass-stamp", {"run_code": "R-2402", "sample_code": "F-2402-1"}),
         ("/api/smoke/curveshift/gap-fill/shift-mean", {"run_code": "R-2401"}),
@@ -96,20 +97,19 @@ def test_cuts_stay_pending(authed):
         assert payload["wrote"] is False
         texts.append(payload["observation"]["text"])
     assert "门磁扣未合" in texts[0]
-    assert "漂移" in texts[1]
-    assert "载重未复核" in texts[2]
-    assert "半开" in texts[3]
-    assert "断点" in texts[4]
-    assert "坯-A" in texts[5]
-    assert "试熏" in texts[6]
-    assert "未满点" in texts[7] or "静置" in texts[7]
-    assert "坯-C" in texts[8]
-    assert "越带" in texts[9]
-    assert "没回" in texts[10]
-    assert "来自XH-2" in texts[11]
-    assert "占用" in texts[12]
-    assert "同笔" in texts[13]
-    assert "清灰未完成" in texts[14]
+    assert "载重未复核" in texts[1]
+    assert "半开" in texts[2]
+    assert "断点" in texts[3]
+    assert "坯-A" in texts[4]
+    assert "试熏" in texts[5]
+    assert "未满点" in texts[6] or "静置" in texts[6]
+    assert "坯-C" in texts[7]
+    assert "越带" in texts[8]
+    assert "没回" in texts[9]
+    assert "来自XH-2" in texts[10]
+    assert "占用" in texts[11]
+    assert "同笔" in texts[12]
+    assert "清灰未完成" in texts[13]
     assert _snapshot() == before
 
 

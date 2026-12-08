@@ -36,6 +36,10 @@ def kiln_note(run: dict) -> str:
         bits.append("已标可售")
     if drift_over(run["probe_drift_pct"]):
         bits.append(f"湿度探头漂移{run['probe_drift_pct']}超阈")
+    if run.get("dry_clock_started_at"):
+        bits.append(f"干制计时起于{run['dry_clock_started_at']}")
+    else:
+        bits.append("干制计时未起跑")
     if run["phase"] == "冷藏静置" and run["chill_hold_until"]:
         bits.append(f"静置截止{run['chill_hold_until']}")
     return " · ".join(bits)
@@ -62,6 +66,8 @@ def enrich(conn, run: dict) -> dict:
     run["yield_ratio"] = yield_ratio(run["wet_kg"], run["dry_kg"])
     run["drift_over"] = drift_over(run["probe_drift_pct"], DRIFT_LIMIT)
     run["drift_limit"] = DRIFT_LIMIT
+    run["clock_started"] = run.get("dry_clock_started_at") is not None
+    run["clock_started_at"] = run.get("dry_clock_started_at")
     run["kiln_note"] = kiln_note(run)
     run["phase_rail"] = phase_rail(run["phase"])
     run["pending_return"] = pending_return_count(conn, run["run_code"])

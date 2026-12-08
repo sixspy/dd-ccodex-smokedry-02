@@ -90,6 +90,9 @@ def list_draws(conn, run_code: str) -> dict:
         (run_code,),
     )
     draws = [_cast_draw(row, run["species"]) for row in rows]
+    clock_started = run["dry_clock_started_at"] is not None
+    for draw in draws:
+        draw["sampleable"] = clock_started
     rollup: dict[str, int] = {}
     for draw in draws:
         rollup[draw["verdict"]] = rollup.get(draw["verdict"], 0) + 1
@@ -103,6 +106,9 @@ def list_draws(conn, run_code: str) -> dict:
         "rollup": rollup,
         "pending_return": pending_return,
         "count": len(draws),
+        "clock_started": clock_started,
+        "clock_started_at": run["dry_clock_started_at"],
+        "sampleable": clock_started,
     }
 
 

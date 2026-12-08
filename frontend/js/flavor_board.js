@@ -29,8 +29,16 @@ export const FlavorBoard = {
           <template v-if="flavor.pending_return"> · 未回 {{ flavor.pending_return }}</template>
         </p>
       </header>
+      <p class="flavor-clock" :class="{ closed: !flavor.sampleable }">
+        <template v-if="flavor.sampleable">
+          干制计时已起于 {{ shortTime(flavor.clock_started_at) }}，这房次可以出样。
+        </template>
+        <template v-else>
+          干制计时还没真正开始，这房次不许出样。
+        </template>
+      </p>
       <div class="slips" v-if="flavor.draws.length">
-        <article v-for="draw in flavor.draws" :key="draw.sample_code" class="slip">
+        <article v-for="draw in flavor.draws" :key="draw.sample_code" class="slip" :class="{ locked: !draw.sampleable }">
           <p class="slip-code">{{ draw.sample_code }}</p>
           <p class="slip-rod">挂杆 {{ draw.rod_no }} · {{ draw.verdict }}</p>
           <p class="slip-time">抽取 {{ shortTime(draw.drawn_at) }}</p>

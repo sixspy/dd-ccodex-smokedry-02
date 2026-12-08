@@ -140,6 +140,9 @@ export const CurveDesk = {
         <span>湿度 欠带 {{ curves.humidity_band['欠带'] }} · 带内 {{ curves.humidity_band['带内'] }} · 越带 {{ curves.humidity_band['越带'] }}</span>
         <span v-if="curves.shift_mean">只读均值 {{ curves.shift_mean.density }} / {{ curves.shift_mean.humidity }}</span>
         <span v-if="curves.live_humidity_drift !== null">主副探湿度差 {{ curves.live_humidity_drift }}</span>
+        <span class="clock-state" :class="{ closed: !detail.clock_started }">
+          {{ detail.clock_started ? '干制计时已起于 ' + shortTime(detail.clock_started_at) : '干制计时未起跑' }}
+        </span>
       </div>
       <div class="strip-head">挂杆占用</div>
       <div class="heat-strip" v-if="rods">

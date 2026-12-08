@@ -55,7 +55,8 @@ CREATE TABLE IF NOT EXISTS kiln_runs (
   sale_marked INTEGER NOT NULL,
   wet_kg REAL,
   dry_kg REAL,
-  vent_at_draw TEXT NOT NULL
+  vent_at_draw TEXT NOT NULL,
+  dry_clock_started_at TEXT
 );
 
 CREATE TABLE IF NOT EXISTS hang_rods (
@@ -140,14 +141,37 @@ def db_path() -> Path:
 def connect() -> sqlite3.Connection:
     path = db_path()
     path.parent.mkdir(parents=True, exist_ok=True)
-    conn = sqlite3.connect(path)
+    conn = sqlite3.connect(path, timeout=10)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
+    conn.execute("PRAGMA busy_timeout = 10000")
+    return conn
+
+
+def connect_explicit() -> sqlite3.Connection:
+    """事务边界由调用方自己开合的连接，用来跑 BEGIN IMMEDIATE 单笔。"""
+    path = db_path()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    conn = sqlite3.connect(path, timeout=10, isolation_level=None)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    conn.execute("PRAGMA busy_timeout = 10000")
     return conn
 
 
 def init_schema(conn: sqlite3.Connection) -> None:
     conn.executescript(SCHEMA)
+    _ensure_columns(conn)
+
+
+def _ensure_columns(conn: sqlite3.Connection) -> None:
+    """老库补列：CREATE TABLE IF NOT EXISTS 不会给已存在的表加列。"""
+    wanted = {"kiln_runs": (("dry_clock_started_at", "TEXT"),)}
+    for table, columns in wanted.items():
+        present = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}
+        for name, kind in columns:
+            if name not in present:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {name} {kind}")
 
 
 def one(conn: sqlite3.Connection, sql: str, params: tuple = ()):
@@ -178,4 +202,16 @@ def session():
         conn.rollback()
         raise
     finally:
+        conn.close()
+
+
+@contextmanager
+def write_session():
+    """不下发事务的连接。调用方自己 BEGIN IMMEDIATE / COMMIT / ROLLBACK。"""
+    conn = connect_explicit()
+    try:
+        yield conn
+    finally:
+        if conn.in_transaction:
+            conn.execute("ROLLBACK")
         conn.close()

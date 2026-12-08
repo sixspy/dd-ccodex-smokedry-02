@@ -10,7 +10,7 @@ from backend.smokehouse.contention.chill_hold import open_second_smoke
 from backend.smokehouse.contention.dual_hang import claim_dual_hang
 from backend.smokehouse.contention.trial_sale import mark_trial_sale
 from backend.smokehouse.curveshift.gap_fill import fill_shift_mean
-from backend.smokehouse.db import session
+from backend.smokehouse.db import session, write_session
 from backend.smokehouse.flavorhold.prefill_outbound import prefill_outbound
 from backend.smokehouse.gates.door_latch import commit_official_point
 from backend.smokehouse.gates.probe_drift import start_dry_clock
@@ -85,6 +85,15 @@ def _finish(fn, *args, **kwargs):
         raise HTTPException(status_code=404, detail=str(exc)) from exc
 
 
+def _finish_write(fn, *args, **kwargs):
+    """切口自己开合事务（BEGIN IMMEDIATE 单笔）。"""
+    try:
+        with write_session() as conn:
+            return fn(conn, *args, **kwargs)
+    except Missing as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
 @router.post("/gates/door-latch/official-point")
 def official_point(body: OfficialPointIn, user: dict = Depends(user_dep)):
     return _finish(
@@ -99,7 +108,7 @@ def official_point(body: OfficialPointIn, user: dict = Depends(user_dep)):
 
 @router.post("/gates/probe-drift/start-dry-clock")
 def dry_clock(body: RunIn, user: dict = Depends(user_dep)):
-    return _finish(start_dry_clock, body.run_code, operator=user["display_name"])
+    return _finish_write(start_dry_clock, body.run_code, operator=user["display_name"])
 
 
 @router.post("/gates/rod-load/raise-rack")

@@ -1,11 +1,15 @@
 # 烟熏干制房 · 15 切口空桩
 
-主链路已经接通：登录、列房次、挂杆热力、烟密度湿度曲线、种子。下表每一刀都有一个独立文件，接口能点到，返回待写，不改库。
+主链路已经接通：登录、列房次、挂杆热力、烟密度湿度曲线、种子。
+
+**切口 2「湿度探头漂移超阈禁启动干制计时」已收口**（甲路径：漂移核验与计时起点绑进同一笔
+`BEGIN IMMEDIATE`，超阈整笔失败、房次册零新增；风味册与互斥牌同时接上，见
+`tests/sm_f02_*.py`）。其余十四个切口仍是空桩：接口能点到，返回待写，不改库。
 
 | 序号 | 切口 | 空桩文件 | 接口 |
 | --- | --- | --- | --- |
 | 1 | 熏房门磁扣未合禁落正式烟密度曲线点 | `backend/smokehouse/gates/door_latch.py` | POST `/api/smoke/gates/door-latch/official-point` |
-| 2 | 湿度探头漂移超阈禁启动干制计时 | `backend/smokehouse/gates/probe_drift.py` | POST `/api/smoke/gates/probe-drift/start-dry-clock` |
+| 2 | 湿度探头漂移超阈禁启动干制计时（已收口） | `backend/smokehouse/gates/probe_drift.py` | POST `/api/smoke/gates/probe-drift/start-dry-clock` |
 | 3 | 挂杆载重未复核禁升降挂架 | `backend/smokehouse/gates/rod_load_review.py` | POST `/api/smoke/gates/rod-load/raise-rack` |
 | 4 | 出烟阀半开禁写风味抽检合格戳 | `backend/smokehouse/gates/vent_half.py` | POST `/api/smoke/gates/vent/flavor-pass-stamp` |
 | 5 | 曲线断点禁用班末均值填平入库 | `backend/smokehouse/curveshift/gap_fill.py` | POST `/api/smoke/curveshift/gap-fill/shift-mean` |

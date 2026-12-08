@@ -25,6 +25,7 @@ SELECT
   k.wet_kg,
   k.dry_kg,
   k.vent_at_draw,
+  k.dry_clock_started_at,
   r.name AS room_name,
   r.wood,
   r.door_latched,
